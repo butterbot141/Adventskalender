@@ -214,12 +214,14 @@ async function paketWaehlen(dateien) {
     inhalt.id = String(inhalt.id || basis.split('/').filter(Boolean).pop() || inhalt.titel || 'kalender')
       .toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const verweise = bildVerweise(inhalt);
-    const fehlen = verweise.filter((v) => !map.has(normPfad(basis + v.bild))).map((v) => v.bild);
+    const fehlen = verweise.filter((v) => !map.has(normPfad(basis + v.bild)) && !v.url).map((v) => v.bild);
+    const ausNetz = verweise.filter((v) => !map.has(normPfad(basis + v.bild)) && v.url).length;
     ADMIN.paket = { inhalt, map, basis, verweise };
     const ersetzt = ADMIN.sammlung.kalender.some((k) => k.id === inhalt.id);
     $('#vorschau').innerHTML = `
       <p><strong>${esc(inhalt.titel || '(ohne Titel)')}</strong> · ${esc(inhalt.jahr || '')} · ${inhalt.tage.length} Tage · ${verweise.length - fehlen.length}/${verweise.length} Bilder</p>
       ${ersetzt ? `<p class="warn">Ein Kalender mit der Kennung „${esc(inhalt.id)}“ ist schon online – er wird ersetzt.</p>` : ''}
+      ${ausNetz ? `<p>${ausNetz} Bilder werden beim Hochladen aus dem Internet geladen.</p>` : ''}
       ${fehlen.length ? `<p class="warn">Diese Bilder fehlen im Paket: ${fehlen.map(esc).join(', ')}</p>` : ''}`;
     $('#hochladen').disabled = false;
   } catch (e) { status(e.message, 'fehler'); }
@@ -239,6 +241,15 @@ async function hochladen() {
     for (const v of verweise) {
       status(`Verschlüssele Bilder … ${++i}/${verweise.length}`);
       const quelle = normPfad(basis + v.bild);
+      if (!map.has(quelle) && v.url) {
+        // Bild liegt nicht im Paket, aber online: jetzt laden (im Browser)
+        try {
+          const r = await fetch(v.url);
+          if (!r.ok) throw new Error(r.status);
+          const buf = new Uint8Array(await r.arrayBuffer());
+          map.set(quelle, async () => buf);
+        } catch (e) { status(`Bild konnte nicht geladen werden: ${v.bild}`, 'fehler'); }
+      }
       if (!map.has(quelle)) { v.datei = null; continue; }
       if (!fertig.has(quelle)) {
         let typ = MIME[endung(quelle)] || 'application/octet-stream';
@@ -249,6 +260,7 @@ async function hochladen() {
         fertig.set(quelle, { datei: `${rel}/${name}`, typ });
       }
       Object.assign(v, fertig.get(quelle));
+      delete v.url;
     }
     status('Verschlüssele Texte …');
     dateien.push({ pfad: `${ordner}/inhalt.bin`, bytes: await krypto.ver(ADMIN.key, jsonBytes(inhalt)) });

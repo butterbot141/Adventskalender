@@ -293,3 +293,11 @@ code { font-size: .9em; background: var(--papier-2); padding: 0 .3em; }
 .blatt.spar .innen-links, .blatt.spar .innen-rechts { background: #fff; }
 .blatt.spar .qr-druck span, .blatt.spar .i-zier { color: #5d544a; }
 .regler select { font: inherit; padding: .2rem .4rem; border: 1px solid var(--linie); background: #fff; }
+
+/* ---------- Spotify & Foto-Kalender ---------- */
+.spotify { margin: 0; }
+.spotify figcaption { font-family: var(--titel); font-style: italic; font-size: 1.3rem; color: var(--akzent); margin-bottom: .6rem; text-align: center; }
+.spotify iframe { border: 0; border-radius: 12px; display: block; }
+.tueren.fotos .tuer { aspect-ratio: 1; }
+.tuer-wort { position: absolute; right: 8px; bottom: 8px; z-index: 3; max-width: calc(100% - 4rem); font: italic 500 .95rem/1.15 var(--titel);
+  color: #fff; background: rgba(43,38,33,.55); padding: .2rem .45rem .25rem; border-radius: 2px; text-align: right; }
