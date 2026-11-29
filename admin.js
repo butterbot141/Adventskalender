@@ -174,6 +174,7 @@ async function entsperre(ev) {
       ADMIN.sammlung = { titel: $('#seitentitel').value.trim() || 'Adventskalender', untertitel: '', kalender: [] };
     }
     lager.set(LS_SCHLUESSEL, b64(await krypto.roh(ADMIN.key))); // dieses Gerät gleich angemeldet
+    lager.set(LS_ADMIN, '1'); // Admin sieht auf der Website auch die Übersicht aller Kalender
     status('');
     zeigeKalender();
   } catch (e) { status(e.message, 'fehler'); }

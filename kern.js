@@ -3,6 +3,8 @@
 
 const LS_SCHLUESSEL = 'kalender-schluessel-v1';
 const LS_GEOEFFNET = 'kalender-geoeffnet-v1';
+const LS_ADMIN = 'kalender-admin-v1';   // auf Geräten, auf denen die Admin-Seite entsperrt wurde
+const LS_DRUCK = 'kalender-druck-v1';
 const ITERATIONEN = 310000;
 
 const $ = (sel, el = document) => el.querySelector(sel);

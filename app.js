@@ -108,12 +108,16 @@ const geoeffnet = {
 };
 
 /* ---------- Die kleine Dezember-Warnung (jedes Jahr wieder) ---------- */
-function nochNichtDran(tag) {
+// November und Dezember: Tage, die noch in der Zukunft liegen (wiederholt sich jedes Jahr)
+function tageBis(tag) {
   const h = new Date();
-  return h.getMonth() === 11 && h.getDate() < tag;
+  if (h.getMonth() !== 10 && h.getMonth() !== 11) return 0;
+  const heute = new Date(h.getFullYear(), h.getMonth(), h.getDate());
+  return Math.round((new Date(h.getFullYear(), 11, tag) - heute) / 86400000);
 }
+function nochNichtDran(tag) { return tageBis(tag) > 0; }
 function warnung(tag) {
-  const tage = tag - new Date().getDate();
+  const tage = tageBis(tag);
   const mal = tage === 1 ? 'einmal' : `${tage} Mal`;
   const texte = [
     ['Psst! 🤫', `Türchen ${tag} schläft noch tief und fest. Noch ${mal} schlafen, dann ist es wach.`],
@@ -148,8 +152,14 @@ function fehlerZeigen(e) {
 }
 
 /* ---------------- Übersicht aller Kalender ---------------- */
+const istAdmin = () => lager.get(LS_ADMIN) === '1';
+
 async function seiteIndex() {
   const s = await sammlung();
+  if (!istAdmin() && s.kalender.length) {
+    location.replace(`kalender.html?k=${encodeURIComponent(s.kalender[0].id)}`);
+    return;
+  }
   document.title = s.titel || 'Adventskalender';
   $('main').innerHTML = `
     <header class="kopf kopf-gross">
@@ -180,7 +190,7 @@ async function seiteKalender() {
       <span class="tuer-bild">${gesehen ? bildTag(t.titelbild) : ''}</span><span class="tuer-zahl">${t.tag}</span></a>`;
   };
   $('main').innerHTML = `
-    <nav class="leiste"><a href="index.html">← Alle Kalender</a></nav>
+    <nav class="leiste">${istAdmin() ? '<a href="index.html">← Alle Kalender</a>' : '<span></span>'}</nav>
     <header class="kopf">
       ${k.untertitel ? `<p class="ueberzeile">${esc(k.untertitel)}</p>` : ''}
       <h1>${esc(k.titel)}</h1>
@@ -208,7 +218,7 @@ async function seiteKalender() {
     details.dataset.fertig = '1';
     $('.blaetter', details).innerHTML = '<div class="laden">❦</div>';
     const bilder = await coverMasse(k);
-    zeichneBoegen($('.blaetter', details), id, k, bilder, { H: 85, linien: true, tage: [] });
+    zeichneBoegen($('.blaetter', details), id, k, bilder, { H: 85, linien: true, tage: [], ...druckEinstellung() });
   });
   bilderFuellen();
 }
@@ -283,7 +293,11 @@ async function coverMasse(k) {
   }));
 }
 
-function zeichneBoegen(ziel, id, k, bilder, { H = 85, linien = true, tage = [] }) {
+function druckEinstellung() {
+  try { return { art: 'bunt', spruch: true, ...JSON.parse(lager.get(LS_DRUCK) || '{}') }; } catch { return { art: 'bunt', spruch: true }; }
+}
+
+function zeichneBoegen(ziel, id, k, bilder, { H = 85, linien = true, tage = [], art = 'bunt', spruch = true }) {
   const auswahl = tage.length ? tage : k.tage.map((t) => t.tag);
   const SEITE_B = 297, SEITE_H = 210, RAND = 10, LX = 8, LY = 10;
   const nutzB = SEITE_B - 2 * RAND, nutzH = SEITE_H - 2 * RAND;
@@ -316,14 +330,14 @@ function zeichneBoegen(ziel, id, k, bilder, { H = 85, linien = true, tage = [] }
     </div>`;
   const innen = (c) => `
     <div class="stueck" style="--w:${c.w}mm;--h:${H}mm">
-      <div class="seite innen-links"><div class="spruch-druck" style="--fs:${groesse(c.t.spruch)}">
-        <span class="i-zier">❦</span><p>${absatz(c.t.spruch || '')}</p><span class="i-tag">${esc(c.t.titel)}</span></div></div>
+      <div class="seite innen-links">${spruch ? `<div class="spruch-druck" style="--fs:${groesse(c.t.spruch)}">
+        <span class="i-zier">❦</span><p>${absatz(c.t.spruch || '')}</p><span class="i-tag">${esc(c.t.titel)}</span></div>` : ''}</div>
       <div class="seite innen-rechts"><div class="qr-druck">${qr(url(c.t.tag))}<span>${c.t.tag}. Dezember</span></div></div>
     </div>`;
-  const blatt = (zl, art) => `
-    <section class="blatt ${art} ${linien ? 'mit-linien' : ''}">
-      <span class="blatt-info">${art === 'aussen' ? 'Außenseiten' : 'Innenseiten (Rückseite)'}</span>
-      ${zl.map((r) => `<div class="druck-zeile ${art === 'innen' ? 'gespiegelt' : ''}">${r.map(art === 'aussen' ? aussen : innen).join('')}</div>`).join('')}
+  const blatt = (zl, seite) => `
+    <section class="blatt ${seite} ${art === 'spar' ? 'spar' : ''} ${linien ? 'mit-linien' : ''}">
+      <span class="blatt-info">${seite === 'aussen' ? 'Außenseiten' : 'Innenseiten (Rückseite)'}</span>
+      ${zl.map((r) => `<div class="druck-zeile ${seite === 'innen' ? 'gespiegelt' : ''}">${r.map(seite === 'aussen' ? aussen : innen).join('')}</div>`).join('')}
     </section>`;
   ziel.innerHTML = seiten.map((s) => blatt(s, 'aussen') + blatt(s, 'innen')).join('');
   return { buecher: karten.length, blaetter: seiten.length };
@@ -347,10 +361,16 @@ async function seiteDruck() {
   $('.zurueck').href = `kalender.html?k=${encodeURIComponent(id)}`;
   const bilder = await coverMasse(k);
   const st = $('.druck-steuerung');
+  const e = druckEinstellung();
+  st.querySelector('[name=art]').value = e.art;
+  st.querySelector('[name=spruch]').checked = e.spruch;
   const zeichne = () => {
     const H = Number(st.querySelector('[name=hoehe]').value) || 85;
+    const art = st.querySelector('[name=art]').value;
+    const spruch = st.querySelector('[name=spruch]').checked;
+    lager.set(LS_DRUCK, JSON.stringify({ art, spruch }));
     const r = zeichneBoegen($('.blaetter'), id, k, bilder, {
-      H, linien: st.querySelector('[name=linien]').checked,
+      H, art, spruch, linien: st.querySelector('[name=linien]').checked,
       tage: waehleTage(st.querySelector('[name=tage]').value.trim(), k.tage.length),
     });
     $('.druck-info').textContent = `${r.buecher} Bücher · ${r.blaetter} Blatt (${r.blaetter * 2} Seiten) · Höhe ${H} mm`;
