@@ -108,12 +108,16 @@ const geoeffnet = {
 };
 
 /* ---------- Die kleine Dezember-Warnung (jedes Jahr wieder) ---------- */
-function nochNichtDran(tag) {
+// November und Dezember: Tage, die noch in der Zukunft liegen (wiederholt sich jedes Jahr)
+function tageBis(tag) {
   const h = new Date();
-  return h.getMonth() === 11 && h.getDate() < tag;
+  if (h.getMonth() !== 10 && h.getMonth() !== 11) return 0;
+  const heute = new Date(h.getFullYear(), h.getMonth(), h.getDate());
+  return Math.round((new Date(h.getFullYear(), 11, tag) - heute) / 86400000);
 }
+function nochNichtDran(tag) { return tageBis(tag) > 0; }
 function warnung(tag) {
-  const tage = tag - new Date().getDate();
+  const tage = tageBis(tag);
   const mal = tage === 1 ? 'einmal' : `${tage} Mal`;
   const texte = [
     ['Psst! 🤫', `Türchen ${tag} schläft noch tief und fest. Noch ${mal} schlafen, dann ist es wach.`],
