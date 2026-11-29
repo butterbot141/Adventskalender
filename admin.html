@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9D%A6%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<title>Admin · Adventskalender</title>
+</head>
+<body class="admin">
+<main>
+  <nav class="leiste"><a href="index.html">← zur Website</a><span class="leiste-tag">Admin</span></nav>
+  <header class="kopf"><h1>Kalender verwalten</h1>
+    <p class="einleitung">Hier wird alles <em>in deinem Browser</em> verschlüsselt und dann hochgeladen. Passwort und Token verlassen dieses Gerät nicht.</p></header>
+
+  <section class="schritt">
+    <h2><span>1</span> Mit GitHub verbinden</h2>
+    <form id="form-github">
+      <label>Repository <input id="repo" placeholder="name/repository" required></label>
+      <label>Zugangs-Token <input id="token" type="password" placeholder="github_pat_…" autocomplete="off"></label>
+      <label class="haken"><input type="checkbox" id="token-merken"> Token auf diesem Gerät merken</label>
+      <div class="knoepfe"><button type="submit">Verbinden</button>
+        <button type="button" id="ohne-github" class="leise-knopf">Ohne Token weiter (Ergebnis als ZIP)</button></div>
+      <p id="verbindung-ok" class="ok"></p>
+    </form>
+  </section>
+
+  <section class="schritt" id="schritt-passwort" hidden>
+    <h2><span>2</span> Passwort</h2>
+    <form id="form-passwort">
+      <div id="pw-alt"><label>Passwort der Website <input id="pw" type="password" autocomplete="current-password"></label></div>
+      <div id="pw-neu">
+        <p>Noch keine Kalender online – lege jetzt das Passwort für die <b>gesamte</b> Website fest.</p>
+        <label>Titel der Startseite <input id="seitentitel" value="Adventskalender"></label>
+        <label>Neues Passwort <input id="pw1" type="password" autocomplete="new-password"></label>
+        <label>Wiederholen <input id="pw2" type="password" autocomplete="new-password"></label>
+      </div>
+      <div class="knoepfe"><button type="submit">Weiter</button></div>
+    </form>
+  </section>
+
+  <section class="schritt" id="schritt-kalender" hidden>
+    <h2><span>3</span> Kalender</h2>
+    <h3>Online</h3>
+    <ul id="kalenderliste" class="kalenderliste"></ul>
+
+    <h3>Kalender hochladen oder ersetzen</h3>
+    <p>Ein Kalender-Paket ist ein Ordner (oder ZIP) mit <code>inhalt.json</code> und dem Ordner <code>bilder/</code>.</p>
+    <div class="knoepfe">
+      <label class="datei-knopf">ZIP wählen <input type="file" id="paket-zip" accept=".zip"></label>
+      <label class="datei-knopf">Ordner wählen <input type="file" id="paket-ordner" webkitdirectory multiple></label>
+      <button type="button" id="vorlage" class="leise-knopf">Leere Vorlage für neuen Kalender</button>
+    </div>
+    <div id="vorschau"></div>
+    <div class="knoepfe"><button id="hochladen" disabled>Verschlüsseln &amp; hochladen</button></div>
+
+    <details class="mehr"><summary>Einstellungen</summary>
+      <label>Titel der Startseite <input id="seitentitel-aktuell"></label>
+      <div class="knoepfe"><button type="button" id="titel-speichern">Titel speichern</button></div>
+      <label>Neues Passwort <input id="pw-neu1" type="password" autocomplete="new-password"></label>
+      <label>Wiederholen <input id="pw-neu2" type="password" autocomplete="new-password"></label>
+      <div class="knoepfe"><button type="button" id="pw-aendern">Passwort ändern (alles wird neu verschlüsselt)</button></div>
+    </details>
+  </section>
+
+  <p id="status" class="status" aria-live="polite"></p>
+</main>
+<script src="vendor/jszip.min.js"></script>
+<script src="kern.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
