@@ -66,7 +66,7 @@ async function schluessel() {
 function abmelden() { lager.del(LS_SCHLUESSEL); location.href = 'index.html'; }
 
 async function ladeDatei(pfad) {
-  const r = await fetch('daten/' + pfad);
+  const r = await fetch('daten/' + pfad, { cache: 'no-cache' }); // immer beim Server nachfragen (sonst bis zu 10 Min. alter Stand)
   if (!r.ok) throw new Error('Datei fehlt: ' + pfad);
   return krypto.ent(await schluessel(), await r.arrayBuffer());
 }
