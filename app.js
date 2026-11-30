@@ -199,10 +199,10 @@ async function seiteKalender() {
       ${k.gruss ? `<p class="gruss">${esc(k.gruss)}</p>` : ''}
     </header>
     <div class="tueren ${k.stil === 'fotos' ? 'fotos' : ''}">${k.tage.map(tuer).join('')}</div>
-    ${k.stil === 'fotos' ? '' : `<details class="bastel">
-      <summary><span class="zier">✂</span> Zum Ausschneiden: die ${k.tage.length} Bücher <small>(zeigt alle Cover)</small></summary>
+    ${k.stil === 'fotos' && k.druck !== 'karten' ? '' : `<details class="bastel">
+      <summary><span class="zier">✂</span> Zum Ausschneiden: die ${k.tage.length} ${k.druck === 'karten' ? 'Karten' : 'Bücher <small>(zeigt alle Cover)</small>'}</summary>
       <div class="bastel-inhalt">
-        <p>Außen das Cover, innen der Spruch und ein QR-Code zur Tagesseite. Alle Bücher sind gleich hoch.</p>
+        <p>${k.druck === 'karten' ? 'Quadratische Klappkarten: außen die Zahl, innen der Auftrag. Tintensparend, ohne Bilder.' : 'Außen das Cover, innen der Spruch und ein QR-Code zur Tagesseite. Alle Bücher sind gleich hoch.'}</p>
         <p><a class="knopf" href="druck.html?k=${encodeURIComponent(id)}">Druckansicht öffnen</a></p>
         <div class="bastel-vorschau"><div class="blaetter"></div></div>
       </div>
@@ -219,7 +219,7 @@ async function seiteKalender() {
     details.dataset.fertig = '1';
     $('.blaetter', details).innerHTML = '<div class="laden">❦</div>';
     const bilder = await coverMasse(k);
-    zeichneBoegen($('.blaetter', details), id, k, bilder, { H: 85, linien: true, tage: [], ...druckEinstellung() });
+    zeichneBoegen($('.blaetter', details), id, k, bilder, { H: k.druck === 'karten' ? 55 : 85, linien: true, tage: [], ...druckEinstellung() });
   });
   bilderFuellen();
 }
@@ -293,6 +293,7 @@ async function seiteTag() {
 
 /* ---------------- Bastelbogen ---------------- */
 async function coverMasse(k) {
+  if (k.druck === 'karten') return k.tage.map(() => ({ url: null, verhaeltnis: 1 }));
   return Promise.all(k.tage.map(async (t) => {
     const url = await bildURL(t.titelbild);
     if (!url) return { url: null, verhaeltnis: 0.66 };
@@ -312,7 +313,7 @@ function zeichneBoegen(ziel, id, k, bilder, { H = 85, linien = true, tage = [], 
   const zeilenProSeite = Math.max(1, Math.floor((nutzH + LY) / (H + LY)));
   const karten = auswahl.map((nr) => {
     const i = k.tage.findIndex((t) => t.tag === nr);
-    const v = Math.min(0.85, Math.max(0.5, bilder[i].verhaeltnis));
+    const v = k.druck === 'karten' ? 1 : Math.min(0.85, Math.max(0.5, bilder[i].verhaeltnis));
     return { t: k.tage[i], bild: bilder[i].url, w: +(H * v).toFixed(2) };
   });
   const zeilen = []; let z = []; let breite = 0;
@@ -342,10 +343,26 @@ function zeichneBoegen(ziel, id, k, bilder, { H = 85, linien = true, tage = [], 
         <span class="i-zier">❦</span><p>${absatz(c.t.spruch || '')}</p><span class="i-tag">${esc(c.t.titel)}</span></div>` : ''}</div>
       <div class="seite innen-rechts"><div class="qr-druck">${qr(url(c.t.tag))}<span>${c.t.tag}. Dezember</span></div></div>
     </div>`;
+  const karteAussen = (c) => `
+    <div class="stueck karte" style="--w:${c.w}mm;--h:${H}mm">
+      <div class="seite k-hinten"></div>
+      <div class="seite k-vorne"><span class="k-zahl">${c.t.tag}</span></div>
+    </div>`;
+  const karteInnen = (c) => {
+    const tb = c.t.titelbild || {};
+    const text = (tb.text || []).join(' ');
+    return `
+    <div class="stueck karte" style="--w:${c.w}mm;--h:${H}mm">
+      <div class="seite k-links"><span class="k-klein">${c.t.tag}</span></div>
+      <div class="seite k-rechts"><div class="k-auftrag" style="--fs:${groesse(text)}">
+        <b>${esc(tb.titel || c.t.stichwort || '')}</b><p>${absatz(text)}</p></div></div>
+    </div>`;
+  };
+  const istKarte = k.druck === 'karten';
   const blatt = (zl, seite) => `
-    <section class="blatt ${seite} ${art === 'spar' ? 'spar' : ''} ${linien ? 'mit-linien' : ''}">
+    <section class="blatt ${seite} ${art === 'spar' || istKarte ? 'spar' : ''} ${linien ? 'mit-linien' : ''}">
       <span class="blatt-info">${seite === 'aussen' ? 'Außenseiten' : 'Innenseiten (Rückseite)'}</span>
-      ${zl.map((r) => `<div class="druck-zeile ${seite === 'innen' ? 'gespiegelt' : ''}">${r.map(seite === 'aussen' ? aussen : innen).join('')}</div>`).join('')}
+      ${zl.map((r) => `<div class="druck-zeile ${seite === 'innen' ? 'gespiegelt' : ''}">${r.map(seite === 'aussen' ? (istKarte ? karteAussen : aussen) : (istKarte ? karteInnen : innen)).join('')}</div>`).join('')}
     </section>`;
   ziel.innerHTML = seiten.map((s) => blatt(s, 'aussen') + blatt(s, 'innen')).join('');
   return { buecher: karten.length, blaetter: seiten.length };
@@ -371,6 +388,10 @@ async function seiteDruck() {
   const st = $('.druck-steuerung');
   const e = druckEinstellung();
   st.querySelector('[name=art]').value = e.art;
+  if (k.druck === 'karten') {
+    st.querySelector('[name=hoehe]').value = 55;
+    st.querySelectorAll('[name=art], [name=spruch]').forEach((x) => { x.closest('label').hidden = true; });
+  }
   st.querySelector('[name=spruch]').checked = e.spruch;
   const zeichne = () => {
     const H = Number(st.querySelector('[name=hoehe]').value) || 85;
@@ -381,7 +402,7 @@ async function seiteDruck() {
       H, art, spruch, linien: st.querySelector('[name=linien]').checked,
       tage: waehleTage(st.querySelector('[name=tage]').value.trim(), k.tage.length),
     });
-    $('.druck-info').textContent = `${r.buecher} Bücher · ${r.blaetter} Blatt (${r.blaetter * 2} Seiten) · Höhe ${H} mm`;
+    $('.druck-info').textContent = `${r.buecher} ${k.druck === 'karten' ? 'Karten' : 'Bücher'} · ${r.blaetter} Blatt (${r.blaetter * 2} Seiten) · ${k.druck === 'karten' ? 'Kantenlänge' : 'Höhe'} ${H} mm`;
   };
   st.addEventListener('input', zeichne);
   zeichne();

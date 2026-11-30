@@ -302,3 +302,14 @@ code { font-size: .9em; background: var(--papier-2); padding: 0 .3em; }
 .tuer-wort { position: absolute; right: 8px; bottom: 8px; z-index: 3; max-width: calc(100% - 4rem); font: italic 500 .95rem/1.15 var(--titel);
   color: #fff; background: rgba(43,38,33,.55); padding: .2rem .45rem .25rem; border-radius: 2px; text-align: right; }
 .tag-kopf + .tag-inhalt, .tag-kopf + .foto { margin-top: 3rem; }
+
+/* ---------- Klappkarten (druck: "karten") ---------- */
+.karte .seite { background: #fff; }
+.k-vorne { display: grid; place-items: center; }
+.k-zahl { font-family: var(--titel); font-style: italic; font-weight: 500; font-size: calc(var(--h) * .55); line-height: 1; color: #2b2621; }
+.k-vorne::after { content: ''; position: absolute; inset: 3mm; border: .25mm solid #c9c2b8; }
+.k-links { display: grid; place-items: end center; padding-bottom: 3mm; }
+.k-klein { font-family: var(--titel); font-style: italic; font-size: 9pt; color: #8c8174; }
+.k-auftrag { position: absolute; inset: 3.5mm; display: flex; flex-direction: column; justify-content: center; gap: 1.5mm; text-align: center; color: #2b2621; }
+.k-auftrag b { font-family: var(--titel); font-style: italic; font-weight: 600; font-size: 12.5pt; line-height: 1.1; }
+.k-auftrag p { margin: 0; font-family: var(--text); font-size: 9.5pt; line-height: 1.25; }
