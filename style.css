@@ -301,3 +301,4 @@ code { font-size: .9em; background: var(--papier-2); padding: 0 .3em; }
 .tueren.fotos .tuer { aspect-ratio: 1; }
 .tuer-wort { position: absolute; right: 8px; bottom: 8px; z-index: 3; max-width: calc(100% - 4rem); font: italic 500 .95rem/1.15 var(--titel);
   color: #fff; background: rgba(43,38,33,.55); padding: .2rem .45rem .25rem; border-radius: 2px; text-align: right; }
+.tag-kopf + .tag-inhalt, .tag-kopf + .foto { margin-top: 3rem; }

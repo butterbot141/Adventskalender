@@ -9,6 +9,7 @@ const gh = {
   repo: '', token: '', branch: 'main',
   async api(pfad, opt = {}) {
     const r = await fetch(`https://api.github.com/repos/${this.repo}${pfad}`, {
+      cache: 'no-store', // GitHub-Antworten nie aus dem Browser-Cache – sonst veralteter Stand (Fehler 422)
       ...opt,
       headers: {
         Authorization: `Bearer ${this.token}`, Accept: 'application/vnd.github+json',
@@ -40,7 +41,6 @@ const gh = {
     return { commitSha: ref.object.sha, treeSha: commit.tree.sha, pfade: tree.tree.filter((x) => x.type === 'blob').map((x) => x.path) };
   },
   async commit(dateien, loeschen, nachricht, melde) {
-    const { commitSha, treeSha } = await this.baum();
     const eintraege = [];
     let n = 0;
     const warteschlange = [...dateien];
@@ -54,10 +54,21 @@ const gh = {
     };
     await Promise.all([arbeiter(), arbeiter(), arbeiter(), arbeiter()]);
     for (const p of loeschen) eintraege.push({ path: p, mode: '100644', type: 'blob', sha: null });
-    const tree = await (await this.api('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: treeSha, tree: eintraege }) })).json();
-    const c = await (await this.api('/git/commits', { method: 'POST', body: JSON.stringify({ message: nachricht, tree: tree.sha, parents: [commitSha] }) })).json();
-    await this.api(`/git/refs/heads/${this.branch}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
-    return c.sha;
+    // Hat sich der Stand in der Zwischenzeit geändert (z. B. gerade erst entfernt), einfach neu aufsetzen
+    for (let versuch = 1; ; versuch++) {
+      const { commitSha, treeSha, pfade } = await this.baum();
+      const vorhanden = new Set(pfade);
+      const baum = eintraege.filter((e) => e.sha !== null || vorhanden.has(e.path));
+      try {
+        const tree = await (await this.api('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: treeSha, tree: baum }) })).json();
+        const c = await (await this.api('/git/commits', { method: 'POST', body: JSON.stringify({ message: nachricht, tree: tree.sha, parents: [commitSha] }) })).json();
+        await this.api(`/git/refs/heads/${this.branch}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
+        return c.sha;
+      } catch (e) {
+        if ((e.status === 422 || e.status === 409) && versuch < 4) { melde?.('Stand hat sich geändert – neuer Versuch …'); await new Promise((r) => setTimeout(r, 1500 * versuch)); continue; }
+        throw e;
+      }
+    }
   },
 };
 
@@ -296,7 +307,7 @@ async function sammlungsDateien() {
 function fertigMeldung(weg) {
   if (weg === 'github') {
     ADMIN.info.neu = false;
-    status('✓ Hochgeladen! GitHub braucht etwa 1–2 Minuten, dann ist alles online.', 'ok');
+    status('✓ Gespeichert! GitHub braucht etwa 1–2 Minuten, dann ist alles online. Falls du danach noch den alten Stand siehst: Seite neu laden.', 'ok');
   } else {
     status('✓ ZIP heruntergeladen. Entpacken und den Ordner „daten“ auf GitHub über „Add file → Upload files“ hochladen.', 'ok');
   }
