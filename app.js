@@ -187,7 +187,7 @@ async function seiteKalender() {
   const tuer = (t) => {
     const gesehen = geoeffnet.hat(id, t.tag);
     return `<a class="tuer ${gesehen ? 'gesehen' : ''}" href="${tagURL(t.tag)}" data-tag="${t.tag}" style="--i:${t.tag}">
-      <span class="tuer-bild">${gesehen ? bildTag(t.titelbild) : ''}</span><span class="tuer-zahl">${t.tag}</span></a>`;
+      <span class="tuer-bild">${gesehen ? bildTag(t.titelbild) : ''}</span><span class="tuer-zahl">${t.tag}</span>${gesehen && t.stichwort ? `<span class="tuer-wort">${esc(t.stichwort)}</span>` : ''}</a>`;
   };
   $('main').innerHTML = `
     <nav class="leiste">${istAdmin() ? '<a href="index.html">← Alle Kalender</a>' : '<span></span>'}</nav>
@@ -197,15 +197,15 @@ async function seiteKalender() {
       ${k.einleitung ? `<p class="einleitung">${absatz(k.einleitung)}</p>` : ''}
       ${k.gruss ? `<p class="gruss">${esc(k.gruss)}</p>` : ''}
     </header>
-    <div class="tueren">${k.tage.map(tuer).join('')}</div>
-    <details class="bastel">
+    <div class="tueren ${k.stil === 'fotos' ? 'fotos' : ''}">${k.tage.map(tuer).join('')}</div>
+    ${k.stil === 'fotos' ? '' : `<details class="bastel">
       <summary><span class="zier">✂</span> Zum Ausschneiden: die ${k.tage.length} Bücher <small>(zeigt alle Cover)</small></summary>
       <div class="bastel-inhalt">
         <p>Außen das Cover, innen der Spruch und ein QR-Code zur Tagesseite. Alle Bücher sind gleich hoch.</p>
         <p><a class="knopf" href="druck.html?k=${encodeURIComponent(id)}">Druckansicht öffnen</a></p>
         <div class="bastel-vorschau"><div class="blaetter"></div></div>
       </div>
-    </details>`;
+    </details>`}`;
   $('.tueren').addEventListener('click', (ev) => {
     const a = ev.target.closest('a.tuer');
     if (!a) return;
@@ -213,7 +213,7 @@ async function seiteKalender() {
     if (nochNichtDran(n)) { ev.preventDefault(); zeigeWarnung(n, { blick: () => { location.href = tagURL(n, true); } }); }
   });
   const details = $('.bastel');
-  details.addEventListener('toggle', async () => {
+  if (details) details.addEventListener('toggle', async () => {
     if (!details.open || details.dataset.fertig) return;
     details.dataset.fertig = '1';
     $('.blaetter', details).innerHTML = '<div class="laden">❦</div>';
@@ -232,6 +232,13 @@ function blockHTML(b) {
         ${b.quelle ? `<figcaption>${esc(b.quelle)}</figcaption>` : ''}</figure>`;
     case 'gedicht': return `<figure class="gedicht">${b.titel ? `<h3>${esc(b.titel)}</h3>` : ''}
         ${(b.strophen || []).map((s) => `<p>${absatz(s)}</p>`).join('')}</figure>`;
+    case 'spotify': {
+      const id = String(b.track || '').match(/[A-Za-z0-9]{22}/)?.[0];
+      return `<figure class="spotify">${b.titel ? `<figcaption>♪ ${esc(b.titel)}</figcaption>` : ''}
+        ${id ? `<iframe src="https://open.spotify.com/embed/track/${id}" width="100%" height="152" frameborder="0" loading="lazy"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="${esc(b.titel || 'Spotify')}"></iframe>`
+        : `<a class="knopf" href="https://open.spotify.com/search/${encodeURIComponent(b.titel || '')}" target="_blank" rel="noopener">Auf Spotify anhören</a>`}</figure>`;
+    }
     case 'bild': return `<figure class="galerie galerie-${Math.min((b.bilder || []).length, 4)}">
         ${(b.bilder || []).map((x) => `<div>${bildTag(x)}${x.unterschrift ? `<span>${esc(x.unterschrift)}</span>` : ''}</div>`).join('')}
         ${b.unterschrift ? `<figcaption>${esc(b.unterschrift)}</figcaption>` : ''}</figure>`;
