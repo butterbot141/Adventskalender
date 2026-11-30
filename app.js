@@ -174,7 +174,8 @@ async function seiteIndex() {
           <span class="sammel-text"><span class="sammel-jahr">${esc(e.jahr || '')}</span>
           <strong>${esc(e.titel)}</strong><span>${esc(e.untertitel || '')}</span></span></a></li>`).join('')}
     </ul>
-    <footer class="fuss"><button class="leise" onclick="abmelden()">Abmelden</button></footer>`;
+    <footer class="fuss"><a class="knopf" href="admin.html">Kalender verwalten &amp; hochladen</a>
+      <p><button class="leise" onclick="abmelden()">Abmelden</button></p></footer>`;
   bilderFuellen();
 }
 
@@ -190,7 +191,7 @@ async function seiteKalender() {
       <span class="tuer-bild">${gesehen ? bildTag(t.titelbild) : ''}</span><span class="tuer-zahl">${t.tag}</span>${gesehen && t.stichwort ? `<span class="tuer-wort">${esc(t.stichwort)}</span>` : ''}</a>`;
   };
   $('main').innerHTML = `
-    <nav class="leiste">${istAdmin() ? '<a href="index.html">← Alle Kalender</a>' : '<span></span>'}</nav>
+    <nav class="leiste">${istAdmin() ? '<a href="index.html">← Alle Kalender</a><a href="admin.html">Verwalten</a>' : '<span></span>'}</nav>
     <header class="kopf">
       ${k.untertitel ? `<p class="ueberzeile">${esc(k.untertitel)}</p>` : ''}
       <h1>${esc(k.titel)}</h1>
